@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef3ff">
+<title>Chat privado</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#263b64;background:#edf2ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(145deg,#e6edff,#f8faff,#dce6ff)}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{width:min(680px,100%);min-height:100dvh;margin:auto;padding:20px 14px;display:flex;flex-direction:column}
+header{text-align:center;padding:20px 8px}
+.password-gate{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:22px;overflow:auto;background:radial-gradient(circle at 15% 10%,rgba(169,195,255,.85),transparent 32%),radial-gradient(circle at 90% 85%,rgba(220,228,255,.95),transparent 35%),linear-gradient(145deg,#f5f8ff,#e4edff)}
+.password-card{width:min(440px,100%);padding:clamp(25px,6vw,42px);text-align:center;border:1px solid #c5d5fb;border-radius:30px;background:rgba(255,255,255,.92);box-shadow:0 22px 65px rgba(75,105,170,.18);backdrop-filter:blur(10px)}
+.password-symbol{margin:0 auto 13px;font-size:48px;line-height:1;color:#527bd6;filter:drop-shadow(0 5px 10px #b9ccff);animation:passwordPulse 1.8s ease-in-out infinite}
+@keyframes passwordPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.1);opacity:1}}
+.password-card h1{margin:8px 0 12px;font-size:clamp(30px,7vw,43px);line-height:1.08;color:#4568b5;letter-spacing:-.045em}
+.password-subtitle{margin:0 auto 9px;color:#687b9c;line-height:1.7}.password-phrase{margin:0 0 23px;color:#7258bd;font-family:Georgia,serif;font-size:16px;font-style:italic}
+.password-input{width:100%;min-height:52px;margin:0 0 12px;padding:13px 16px;text-align:center;letter-spacing:.28em;font-size:20px;border:1px solid #c5d5fb;border-radius:16px;color:#354e80;background:#fbfcff}
+.password-submit{width:100%;min-height:51px;border:0;border-radius:99px;color:white;font-weight:800;background:linear-gradient(135deg,#7197eb,#7258bd);box-shadow:0 9px 22px rgba(82,123,214,.22)}
+.password-error{min-height:23px;margin:12px 0 0;color:#4b63a0;font-size:14px}.password-sparkles{margin-top:18px;color:#7897d8;letter-spacing:.45em;font-size:14px}
+@media(prefers-reduced-motion:reduce){.password-symbol{animation:none}}
+header .symbol{font-size:38px}
+header h1{margin:8px 0;color:#4568b5;font-family:Georgia,serif;font-size:clamp(28px,7vw,40px)}
+header p{margin:0;color:#7281a1}
+.panel{background:#ffffffed;border:1px solid #cbd8f4;border-radius:24px;padding:20px;box-shadow:0 12px 34px #527bd61a}
+#loginPanel{width:min(440px,100%);margin:auto}
+label{display:block;font-weight:700;font-size:14px;margin:13px 0 6px}
+input{width:100%;padding:13px 14px;border:1px solid #c8d5f1;border-radius:13px;background:#fff;color:#263b64}
+.btn{border:0;border-radius:999px;padding:12px 18px;background:linear-gradient(135deg,#527bd6,#8ba7ef);color:white;font-weight:750}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+#loginBtn{width:100%;margin-top:16px}
+.status{min-height:22px;color:#7281a1;font-size:13px;line-height:1.5}
+#chatPanel{display:none;flex:1;min-height:0;flex-direction:column}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.chat-head h2{margin:0;font-size:20px}
+.chat-head small{color:#7281a1}
+#messages{flex:1;min-height:260px;max-height:calc(100dvh - 230px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#f4f7ff;border:1px solid #e0e8fb;border-radius:17px}
+.message{max-width:88%;align-self:flex-start;padding:10px 12px;border-radius:15px;background:#e5ecff;overflow-wrap:anywhere}
+.message.mine{align-self:flex-end;background:#d2e0ff}
+.message.sender-katha{background:#ffe0ed}
+.message.mine.sender-katha{background:#ffc9df}
+.message.sender-other{background:#dce8ff}
+.message.mine.sender-other{background:#c8dcff}
+.message-meta{font-size:11px;color:#64779f;margin-bottom:5px}
+.message-text{white-space:pre-wrap}
+.reply-quote{margin:0 0 7px;padding:7px 9px;border-left:3px solid #8ba7ef;border-radius:7px;background:#ffffff80;color:#52658d;font-size:12px}
+.reply-quote.sender-katha{border-left-color:#e98bb3;background:#ffe0ed;color:#854765}
+.reply-quote.sender-other{border-left-color:#8ba7ef;background:#dce8ff;color:#45608f}
+.reply-quote strong{display:block;margin-bottom:2px}
+.reply-quote-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+.message-actions{display:none;justify-content:flex-end;gap:6px;margin-top:7px}
+.message.show-options .message-actions{display:flex}
+.reply-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;padding:0;border:0;border-radius:999px;background:#edf2ff;color:#4568b5;font-size:19px;font-weight:700}
+.delete-btn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 13px;border:0;border-radius:999px;background:#ffe3e9;color:#a13e5e;font-size:13px;font-weight:700;box-shadow:0 2px 7px #a13e5e20}
+.delete-btn:hover{background:#ffd1dc}
+.message{user-select:text;-webkit-user-select:text}
+.reply-composer{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:9px 12px;border-left:3px solid #7898df;border-radius:10px;background:#eef3ff;color:#52658d;font-size:13px}
+.reply-composer.visible{display:flex}
+.reply-composer.sender-katha{border-left-color:#e98bb3;background:#ffe0ed;color:#854765}
+.reply-composer.sender-other{border-left-color:#8ba7ef;background:#dce8ff;color:#45608f}
+.reply-composer-text{min-width:0;overflow-wrap:anywhere}
+.cancel-reply{border:0;background:transparent;color:#52658d;font-size:18px;font-weight:700;padding:2px 7px}
+#sendForm{display:flex;gap:8px;margin-top:8px}
+#messageInput{flex:1;min-width:0}
+#sendForm .btn{padding-inline:18px}
+#logoutBtn{background:#fff;color:#4568b5;border:1px solid #cbd8f4}
+@media(max-width:480px){.app{padding:12px 10px}.panel{padding:15px}#messages{max-height:calc(100dvh - 210px)}}
+</style>
+</head>
+<body>
+<div class="password-gate" id="passwordGate" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+  <form class="password-card" id="passwordForm">
+    <div class="password-symbol" aria-hidden="true">✦</div>
+    <div style="color:#7258bd;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">Una sorpresa preparada para ti</div>
+    <h1 id="passwordTitle">Mi sorpresa especial ✨</h1>
+    <p class="password-subtitle">Tengo una sorpresa preparada para ti...</p>
+    <p class="password-phrase">«Que tengas un día extraordinario» ✨</p>
+    <label for="passwordInput" style="display:block;margin-bottom:9px">Código de acceso</label>
+    <input class="password-input" id="passwordInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••" aria-describedby="passwordError" required>
+    <button class="password-submit" type="submit">Entrar a la sorpresa 🎁</button>
+    <p class="password-error" id="passwordError" role="status" aria-live="polite"></p>
+    <div class="password-sparkles" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div>
+  </form>
+</div>
+<main class="app">
+<header>
+  <div class="symbol">💬</div>
+  <h1>Chat privado</h1>
+  <p>Inicia sesión para ver y enviar mensajes.</p>
+</header>
+
+<section class="panel" id="loginPanel">
+  <h2>Iniciar sesión 🔐</h2>
+  <p class="status">Usa tu correo y contraseña autorizados.</p>
+  <form id="loginForm">
+    <label for="email">Correo electrónico</label>
+    <input id="email" type="email" autocomplete="username" placeholder="Tu correo" required>
+    <label for="password">Contraseña</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+    <button class="btn" id="loginBtn" type="submit">Entrar</button>
+  </form>
+  <p class="status" id="authStatus" role="status" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="chatPanel">
+  <div class="chat-head">
+    <div><h2>Mensajes</h2><small id="signedInAs"></small></div>
+    <button class="btn" id="logoutBtn" type="button">Cerrar sesión</button>
+  </div>
+  <div id="messages" aria-live="polite"><p class="status">Cargando mensajes…</p></div>
+  <div class="reply-composer" id="replyComposer">
+    <div class="reply-composer-text" id="replyComposerText"></div>
+    <button class="cancel-reply" id="cancelReplyBtn" type="button" aria-label="Cancelar respuesta">×</button>
+  </div>
+  <form id="sendForm">
+    <input id="messageInput" maxlength="1000" placeholder="Escribe un mensaje…" aria-label="Mensaje" required>
+    <button class="btn" id="sendBtn" type="submit">Enviar</button>
+  </form>
+  <p class="status" id="chatStatus" role="status" aria-live="polite"></p>
+</section>
+</main>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,inMemoryPersistence} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,collection,addDoc,onSnapshot,query,orderBy,limit,serverTimestamp,deleteDoc,doc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const cfg={
+  apiKey:"AIzaSyAKOXuJiTfBuCkVT8zEOk4X3QZ319Mtqgk",
+  authDomain:"chat-a82e0.firebaseapp.com",
+  projectId:"chat-a82e0",
+  storageBucket:"chat-a82e0.firebasestorage.app",
+  messagingSenderId:"528479210801",
+  appId:"1:528479210801:web:61e8f5a2981f5ec09ff410",
+  measurementId:"G-65L34HPHGP"
+};
+const app=initializeApp(cfg,'private-chat-only');
+const auth=getAuth(app),db=getFirestore(app);
+// La sesión solo vive mientras esta página permanece abierta.
+await setPersistence(auth,inMemoryPersistence);
+const $=id=>document.getElementById(id);
+let currentUser=null,unsubscribeMessages=null,replyTarget=null;
+
+function setStatus(id,message){$(id).textContent=message}
+$('passwordForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  if($('passwordInput').value==='231125'){
+    $('passwordGate').style.display='none';
+    document.body.style.overflow='';
+    $('email').focus({preventScroll:true});
+  }else{
+    $('passwordError').textContent='Código incorrecto. Inténtalo de nuevo.';
+    $('passwordInput').value='';
+    $('passwordInput').focus({preventScroll:true});
+  }
+});
+$('passwordInput').focus({preventScroll:true});
+
+// Ocultar las opciones al tocar o hacer clic fuera del mensaje.
+document.addEventListener('click',event=>{
+  document.querySelectorAll('.message.show-options').forEach(bubble=>{
+    if(!bubble.contains(event.target)) bubble.classList.remove('show-options');
+  });
+});
+
+function renderMessages(snapshot){
+  const container=$('messages');
+  container.replaceChildren();
+  if(snapshot.empty){
+    const empty=document.createElement('p');
+    empty.className='status';
+    empty.textContent='Todavía no hay mensajes. ¡Envía el primero!';
+    container.appendChild(empty);
+    return;
+  }
+  snapshot.forEach(item=>{
+    const data=item.data();
+    const mine=data.senderId===currentUser.uid;
+    const senderEmail=String(data.senderEmail||'').toLowerCase();
+    const bubble=document.createElement('article');
+    bubble.className='message '+(mine?'mine ':'')+(senderEmail==='katha231125@gmail.com'?'sender-katha':'sender-other');
+    const meta=document.createElement('div');
+    meta.className='message-meta';
+    const date=data.createdAt?.toDate?data.createdAt.toDate().toLocaleString('es',{dateStyle:'short',timeStyle:'short'}):'Ahora';
+    meta.textContent=(mine?'Tú':(data.senderEmail||'Usuario'))+' · '+date;
+
+    if(data.replyTo && data.replyTo.text){
+      const quote=document.createElement('div');
+      const quotedEmail=String(data.replyTo.senderEmail||'').toLowerCase();
+      quote.className='reply-quote '+(quotedEmail==='katha231125@gmail.com'?'sender-katha':'sender-other');
+      const quotedSender=document.createElement('strong');
+      quotedSender.textContent='Respondiendo a '+String(data.replyTo.senderEmail||'Usuario');
+      const quotedText=document.createElement('span');
+      quotedText.className='reply-quote-text';
+      quotedText.textContent=String(data.replyTo.text);
+      quote.append(quotedSender,quotedText);
+      bubble.appendChild(quote);
+    }
+
+    const body=document.createElement('div');
+    body.className='message-text';
+    body.textContent=String(data.text||'');
+    bubble.append(meta,body);
+
+    const actions=document.createElement('div');
+    actions.className='message-actions';
+
+    // Las opciones aparecen únicamente con doble toque o doble clic.
+    let lastTap=0;
+    bubble.addEventListener('pointerup',event=>{
+      if(event.target.closest('button')) return;
+      const now=Date.now();
+      if(lastTap && now-lastTap<400){
+        bubble.classList.toggle('show-options');
+        lastTap=0;
+      }else{
+        lastTap=now;
+      }
+    });
+    bubble.addEventListener('dblclick',event=>{
+      if(event.target.closest('button')) return;
+      event.preventDefault();
+      bubble.classList.toggle('show-options');
+    });
+
+    const reply=document.createElement('button');
+    reply.type='button';
+    reply.className='reply-btn';
+    reply.textContent='↩';
+    reply.setAttribute('aria-label','Responder');
+    reply.title='Responder';
+    reply.addEventListener('click',()=>{
+      replyTarget={id:item.id,senderEmail:data.senderEmail||'Usuario',text:String(data.text||'').slice(0,500)};
+      const isKatha=String(data.senderEmail||'').toLowerCase()==='katha231125@gmail.com';
+      const recipientLabel=isKatha?'K':'J';
+      $('replyComposerText').textContent='Responder a '+recipientLabel;
+      $('replyComposer').classList.remove('sender-katha','sender-other');
+      $('replyComposer').classList.add(isKatha?'sender-katha':'sender-other');
+      $('replyComposer').classList.add('visible');
+      $('messageInput').focus();
+    });
+    actions.appendChild(reply);
+
+    // Cada usuario puede borrar sus propios mensajes desde el chat.
+    if(mine){
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.className='delete-btn';
+      remove.textContent='Borrar mensaje';
+      remove.setAttribute('aria-label','Borrar mensaje');
+      remove.title='Borrar mensaje';
+      remove.addEventListener('click',async()=>{
+        if(!currentUser || data.senderId!==currentUser.uid){
+          setStatus('chatStatus','Solo puedes borrar tus propios mensajes.');
+          return;
+        }
+        if(!confirm('¿Quieres borrar este mensaje?'))return;
+        remove.disabled=true;
+        remove.textContent='…';
+        try{
+          await deleteDoc(doc(db,'messages',item.id));
+          setStatus('chatStatus','Mensaje borrado.');
+        }catch(error){
+          remove.disabled=false;
+          remove.textContent='Borrar mensaje';
+          const reason = error.code==='permission-denied'
+            ? 'Firebase no permite borrar mensajes. Revisa las reglas de Firestore.'
+            : 'No se pudo borrar el mensaje ('+(error.code||'error')+'). Comprueba la conexión y las reglas de Firestore.';
+          setStatus('chatStatus',reason);
+        }
+      });
+      actions.appendChild(remove);
+    }
+    bubble.appendChild(actions);
+    container.appendChild(bubble);
+  });
+  container.scrollTop=container.scrollHeight;
+}
+function listenMessages(){
+  if(unsubscribeMessages)unsubscribeMessages();
+  const q=query(collection(db,'messages'),orderBy('createdAt','asc'),limit(100));
+  unsubscribeMessages=onSnapshot(q,renderMessages,error=>{
+    setStatus('chatStatus','No se pudo cargar el chat ('+(error.code||'error')+'). Revisa las reglas de Firestore.');
+  });
+}
+
+$('loginForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const email=$('email').value.trim(),password=$('password').value;
+  if(!email||!password)return;
+  $('loginBtn').disabled=true;
+  setStatus('authStatus','Conectando…');
+  try{
+    await signInWithEmailAndPassword(auth,email,password);
+    $('password').value='';
+  }catch(error){
+    const messages={
+      'auth/invalid-credential':'El correo o la contraseña no coinciden.',
+      'auth/unauthorized-domain':'Este dominio no está autorizado en Firebase Authentication.',
+      'auth/network-request-failed':'No hay conexión con Firebase.',
+      'auth/operation-not-allowed':'Activa Email/Password en Firebase Authentication.'
+    };
+    setStatus('authStatus',messages[error.code]||('No se pudo iniciar sesión ('+error.code+').'));
+  }finally{$('loginBtn').disabled=false;}
+});
+
+$('cancelReplyBtn').addEventListener('click',()=>{
+  replyTarget=null;
+  $('replyComposer').classList.remove('visible','sender-katha','sender-other');
+  $('replyComposerText').textContent='';
+});
+
+$('sendForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!currentUser)return;
+  const input=$('messageInput'),message=input.value.trim();
+  if(!message)return;
+  $('sendBtn').disabled=true;
+  try{
+    await addDoc(collection(db,'messages'),{
+      senderId:currentUser.uid,
+      senderEmail:currentUser.email||'',
+      text:message,
+      replyTo:replyTarget?{messageId:replyTarget.id,senderEmail:replyTarget.senderEmail,text:replyTarget.text}:null,
+      createdAt:serverTimestamp()
+    });
+    input.value='';
+    replyTarget=null;
+    $('replyComposer').classList.remove('visible');
+    $('replyComposerText').textContent='';
+    setStatus('chatStatus','Mensaje enviado.');
+  }catch(error){
+    setStatus('chatStatus','No se pudo enviar el mensaje ('+(error.code||'error')+'). Revisa las reglas de Firestore.');
+  }finally{$('sendBtn').disabled=false;}
+});
+
+// Cerrar la sesión al abandonar o cerrar la página.
+window.addEventListener('pagehide',()=>{
+  if(currentUser) void signOut(auth);
+});
+
+$('logoutBtn').addEventListener('click',async()=>{
+  try{await signOut(auth);}catch(error){setStatus('chatStatus','No se pudo cerrar sesión.');}
+});
+
+onAuthStateChanged(auth,user=>{
+  currentUser=user||null;
+  $('loginPanel').style.display=user?'none':'block';
+  $('chatPanel').style.display=user?'flex':'none';
+  if(user){
+    $('signedInAs').textContent=user.email||'Sesión iniciada';
+    $('password').value='';
+    setStatus('authStatus','');
+    listenMessages();
+  }else{
+    if(unsubscribeMessages)unsubscribeMessages();
+    unsubscribeMessages=null;
+    $('messages').replaceChildren();
+    $('messageInput').value='';
+    replyTarget=null;
+    $('replyComposer').classList.remove('visible');
+    $('replyComposerText').textContent='';
+  }
+});
+</script>
+</body>
+</html>
